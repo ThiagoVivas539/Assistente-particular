@@ -39,3 +39,27 @@ def private_status(authorization: str | None = Header(default=None)):
         "nucleo": "operacional",
         "mensagem": "Conexão autorizada"
     }
+from pydantic import BaseModel
+
+class Comando(BaseModel):
+    texto: str
+
+@app.post("/private/command")
+def receber_comando(
+    comando: Comando,
+    authorization: str | None = Header(default=None)
+):
+    autenticar(authorization)
+
+    texto = comando.texto.strip()
+
+    if not texto:
+        raise HTTPException(status_code=400, detail="Comando vazio")
+
+    if len(texto) > 1000:
+        raise HTTPException(status_code=413, detail="Comando muito longo")
+
+    return {
+        "recebido": texto,
+        "resposta": f"Entendi seu pedido: {texto}"
+    }
